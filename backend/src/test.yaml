@@ -1,0 +1,38 @@
+openapi: 3.0.0
+info:
+  version: 1.0.0
+  title: Test Swagger
+  description: Test swaggera
+servers:
+  - url: http://localhost:3000/api/v1
+paths:
+  /GetTest:
+    get:
+      summary: Test endpoint GET
+      description: Testowy endpoint GET
+      responses:
+        '200':
+          description: Pomyślnie wykonano testowy endpoint GET
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Wynik GET tutaj
+  /PostTest:
+    post:
+      summary: Test POST endpoint
+      description: Testowy endpoint POST
+      responses:
+        '200':
+          description: Pomyślnie wykonano testowy endpoint POST
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Wynik POST tutaj
