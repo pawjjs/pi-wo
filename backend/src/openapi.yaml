@@ -1,12 +1,12 @@
 openapi: 3.0.0
 info:
   version: 1.0.0
-  title: Test Swagger
+  title: Swagger
   description: Test swaggera
 servers:
   - url: http://localhost:3000/api/v1
 paths:
-  /GetTest:
+  /testget:
     get:
       summary: Test endpoint GET
       description: Testowy endpoint GET
@@ -21,7 +21,7 @@ paths:
                   message:
                     type: string
                     example: Wynik GET tutaj
-  /PostTest:
+  /testpost:
     post:
       summary: Test POST endpoint
       description: Testowy endpoint POST
