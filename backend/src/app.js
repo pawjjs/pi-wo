@@ -11,12 +11,12 @@ app.use(express.json());
 // swagger
 
 const swaggerSpec = YAML.parse(
-    readFileSync(new URL("./test.yaml", import.meta.url), "utf8")
+    readFileSync(new URL("./openapi.yaml", import.meta.url), "utf8")
 );
 
 // logger
 app.use((req, res, next) => {
-    console.log(`${req.method} ${req.originalUrl}`);
+    console.log(`${req.method} ${req.originalUrl}`);    
     next();
 });
 

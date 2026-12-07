@@ -1,13 +1,8 @@
 import express from "express";
+import ApiRoute from "./openApiRoutes.js";
 
 const router = express.Router();
 
-router.get("/GetTest", (req, res) => {
-    res.json({ message: "Wynik tutaj" });
-});
-
-router.post("/PostTest", (req, res)=> {
-    res.json({ message: "Wynik POST tutaj" });
-})
+router.use("/swagger", ApiRoute);
 
 export default router;
