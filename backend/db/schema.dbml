@@ -6,6 +6,7 @@ Project Whiteboard {
 // Enumy
 Enum user_role {
     user
+    admin
 }
 
 Enum board_role {
@@ -33,7 +34,7 @@ Table users {
 } 
 
 Table boards {
-    id integer [primary key, increment]
+    id varchar [primary key, note: 'UUID']
     title varchar [not null]
     owner_id integer [not null]
     created_at timestamp [not null]
@@ -41,7 +42,7 @@ Table boards {
 }
 
 Table board_members {
-    board_id integer [not null]
+    board_id varchar [not null]
     user_id integer [not null]
     role board_role [not null, default: 'viewer']
     joined_at timestamp [not null]
@@ -52,8 +53,8 @@ Table board_members {
 }
 
 Table elements {
-    id integer [primary key, increment]
-    board_id integer [not null]
+    id varchar [primary key, note: 'UUID']
+    board_id varchar [not null]
     author_id integer [not null]
     type element_type [not null]
     data text [not null, note: 'JSON ze wspołrzednymi kolorem i grubością']
@@ -63,7 +64,7 @@ Table elements {
 
 Table messages {
     id integer [primary key, increment]
-    board_id integer [not null]
+    board_id varchar [not null]
     author_id integer [not null]
     content text [not null]
     created_at timestamp [not null]
