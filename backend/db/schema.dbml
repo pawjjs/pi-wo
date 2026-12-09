@@ -1,0 +1,93 @@
+Project Whiteboard {
+    database_type: 'SQLite'
+    Note: 'Wspólna tablica do rysowania w czasie rzeczywistym - Schemat bazy danych.'
+}
+
+// Enumy
+Enum user_role {
+    user
+}
+
+Enum board_role {
+    owner [note: 'Własciciel tablicy']
+    editor
+    viewer
+}
+
+Enum element_type{
+    freedraw
+    line
+    rectangle
+    ellipse
+}
+
+// Tabele
+Table users { 
+    id integer [primary key, increment] 
+    username varchar [not null, unique]
+    email varchar [not null, unique]
+    password_hash varchar [not null]
+    role user_role [not null, default: 'user', note: 'Tylko dla podglądu w SQLite trzeba robić TEXT + CHECK']
+    created_at timestamp [not null]
+    avatar_url varchar 
+} 
+
+Table boards {
+    id integer [primary key, increment]
+    title varchar [not null]
+    owner_id integer [not null]
+    created_at timestamp [not null]
+    updated_at timestamp [not null]
+}
+
+Table board_members {
+    board_id integer [not null]
+    user_id integer [not null]
+    role board_role [not null, default: 'viewer']
+    joined_at timestamp [not null]
+
+    indexes {
+        (board_id, user_id) [pk, note: 'Dwa klucze głowne jako para - nie może być tego samego id tablicy i użytkownika w wiecej niż jednym rekordzie bazy danych']
+    }
+}
+
+Table elements {
+    id integer [primary key, increment]
+    board_id integer [not null]
+    author_id integer [not null]
+    type element_type [not null]
+    data text [not null, note: 'JSON ze wspołrzednymi kolorem i grubością']
+    version integer [not null, default: 1, note: 'wersja kształtu, spóźniony pakiet ze starszą zmianą (inna wersja) bedzie ignorowany']
+    created_at timestamp [not null]
+}
+
+Table messages {
+    id integer [primary key, increment]
+    board_id integer [not null]
+    author_id integer [not null]
+    content text [not null]
+    created_at timestamp [not null]
+}
+
+Table refresh_tokens {
+    id integer [primary key, increment]
+    user_id integer [not null]
+    token_hash varchar [not null, unique]
+    expires_at timestamp [not null]
+    created_at timestamp [not null]
+}
+
+// Relacje
+
+Ref: boards.owner_id > users.id
+
+Ref: board_members.board_id > boards.id
+Ref: board_members.user_id > users.id
+
+Ref: elements.author_id > users.id
+Ref: elements.board_id > boards.id
+
+Ref: messages.author_id > users.id
+Ref: messages.board_id > boards.id
+
+Ref: refresh_tokens.user_id > users.id
