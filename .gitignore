@@ -10,14 +10,13 @@ lerna-debug.log*
 node_modules/
 .DS_Store
 dist/
-.env/
+.env
 dist-ssr
 coverage
 *.local
 
 # Editor directories and files
-.vscode/*
-!.vscode/extensions.json
+.vscode/
 .idea
 *.suo
 *.ntvs*
@@ -38,3 +37,16 @@ __screenshots__/
 
 # Vite
 *.timestamp-*-*.mjs
+
+# Lokalne bazy SQLite
+*.db
+# Pliki pomocnicze SQLite
+*.db-wal
+*.db-shm
+*.db-journal
+# Alternatywne rozszerzenia
+*.sqlite
+*.sqlite3
+
+
+
