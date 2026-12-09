@@ -28,6 +28,10 @@ coverage
 
 .eslintcache
 
+# dbdiagram
+.dbdiagram/
+schema.dbdiagram
+
 # Cypress
 /cypress/videos/
 /cypress/screenshots/

@@ -1,7 +1,7 @@
-import express from "express";
+import {Router} from "express";
 import ApiRoute from "./openApiRoutes.js";
 
-const router = express.Router();
+const router = Router();
 
 router.use("/swagger", ApiRoute);
 
