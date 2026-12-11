@@ -10,16 +10,24 @@ import { createAuthService } from "./services/authService.js";
 import { createAuthController } from "./controllers/authController.js";
 import { createAuthRouter } from "./routes/authRoutes.js";
 
+import { createBoardsRepository } from "./repositories/boardsRepository.js";
+import { createBoardsService } from "./services/boardsService.js";
+import { createBoardsController } from "./controllers/boardsController.js";
+import { createBoardsRouter } from "./routes/boardsRoutes.js"
 
 // swagger
-
 const swaggerSpec = YAML.parse(
     readFileSync(new URL("./openapi.yaml", import.meta.url), "utf8")
 );
-// Tworzymy fabrykę createApp, po to by móc ją wywołać w server.js i przekazać bazę danych w argumencie 
-export function createApp({ db }){
-    const app = express();
 
+
+// z wykładu to jest korzeń kompozycji, czyli punkt w ktorym zbiera sie produkty z fabryki
+// moze to przypominać program.cs z .neta, gdzie wstrzykujemy zależności, 
+// tutaj nie ma kontenera DI
+// więc tworzymy funkcję createApp, która trzyma wszystkie zależności i zwraca gotową aplikację
+// czyli w app tworzymy wszystkie warstwy, które są potrzebne
+export function createApp({ db }) {
+    const app = express();
     app.use(express.json());
 
     // logger
@@ -36,6 +44,16 @@ export function createApp({ db }){
 
     // Przekazujemy Routery do funkcji zdefiniowanej w routes/index.js po to by w jednym spójnym miejscu odsyłać żądania HTTP do odpowiednich endpointów
     const apiRouter = createApiRouter({ authRouter });
+
+    // Rejestracja i tworzenie zależności dla warstw
+    // tutaj kolejne warstwy otrzymują kolejne zalezności mozna to prównać
+    // do konstruktora w klasie, który przyjmuje zależności i tworzy obiekt w .net
+    const boardsRepository = createBoardsRepository(db);
+    const boardsService = createBoardsService(boardsRepository);
+    const boardsController = createBoardsController(boardsService);
+    const boardsRouter = createBoardsRouter(boardsController);
+    app.use("/api/v1/boards", boardsRouter);
+
     app.use("/api/v1", apiRouter);
 
     app.use("/swagger", swaggerUI.serve, swaggerUI.setup(swaggerSpec));
