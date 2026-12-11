@@ -5,11 +5,13 @@ import { openDatabase } from "./db.js";
 
 const PORT = process.env.PORT ?? 3000;
 
+// instancja bazy danych 
 const db = openDatabase();
 console.log("Połączono z bazą SQLite");
 
 const app = createApp({ db });
 const server = http.createServer(app);
+
 attachBoardSocket(server);
 
 server.listen(PORT, () => {
