@@ -1,4 +1,4 @@
-import {Router} from "express";
+import { Router } from "express";
 import ApiRoute from "./openApiRoutes.js";
 
 const router = Router();

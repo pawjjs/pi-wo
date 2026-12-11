@@ -3,35 +3,53 @@ import apiRouter from "./routes/index.js";
 import YAML from "yaml";
 import swaggerUI from "swagger-ui-express";
 import { readFileSync } from "node:fs";
-
-const app = express();
-
-app.use(express.json());
+import { createBoardsRepository } from "./repositories/boardsRepository.js";
+import { createBoardsService } from "./services/boardsService.js";
+import { createBoardsController } from "./controllers/boardsController.js";
+import { createBoardsRouter } from "./routes/boardsRoutes.js"
 
 // swagger
-
 const swaggerSpec = YAML.parse(
     readFileSync(new URL("./openapi.yaml", import.meta.url), "utf8")
 );
 
-// logger
-app.use((req, res, next) => {
-    console.log(`${req.method} ${req.originalUrl}`);    
-    next();
-});
+// z wykładu to jest korzeń kompozycji, czyli punkt w ktorym zbiera sie produkty z fabryki
+// moze to przypominać program.cs z .neta, gdzie wstrzykujemy zależności, 
+// tutaj nie ma kontenera DI
+// więc tworzymy funkcję createApp, która trzyma wszystkie zależności i zwraca gotową aplikację
+// czyli w app tworzymy wszystkie warstwy, które są potrzebne
+export function createApp({ db }) {
+    const app = express();
+    app.use(express.json());
 
-app.use("/api/v1", apiRouter);
+    // logger
+    app.use((req, res, next) => {
+        console.log(`${req.method} ${req.originalUrl}`);    
+        next();
+    });
 
-app.use("/swagger", swaggerUI.serve, swaggerUI.setup(swaggerSpec));
+    // Rejestracja i tworzenie zależności dla warstw
+    // tutaj kolejne warstwy otrzymują kolejne zalezności mozna to prównać
+    // do konstruktora w klasie, który przyjmuje zależności i tworzy obiekt w .net
+    const boardsRepository = createBoardsRepository(db);
+    const boardsService = createBoardsService(boardsRepository);
+    const boardsController = createBoardsController(boardsService);
+    const boardsRouter = createBoardsRouter(boardsController);
+    app.use("/api/v1/boards", boardsRouter);
 
-app.use((req, res) => {
-    res.status(404).json({ error: "Not Found" });
-});
+    app.use("/api/v1", apiRouter);
 
-// error handler
-app.use((err, req, res, next) => {
-    console.error(err.message);
-    res.status(err.status ?? 500).json({ error: err.status ? err.message : "Internal Server Error" });
-});
+    app.use("/swagger", swaggerUI.serve, swaggerUI.setup(swaggerSpec));
 
-export default app;
+    app.use((req, res) => {
+        res.status(404).json({ error: "Not Found" });
+    });
+
+    // error handler
+    app.use((err, req, res, next) => {
+        console.error(err.message);
+        res.status(err.status ?? 500).json({ error: err.status ? err.message : "Internal Server Error" });
+    });
+
+    return app;
+}
