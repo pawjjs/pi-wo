@@ -5,18 +5,31 @@ let socket = null;
 let startpoint = null;
 let ctx = null;
 let canvas = null;
+let elements = [];
 
 function handleMouseDown(event) {
   startpoint = { x: event.offsetX, y: event.offsetY };
-  console.log('Mouse down at:', startpoint);
 }
 
 function handleMouseUp(event){
   if (!ctx) return;
   if(!startpoint) return; 
 
+  let line = {
+    //type: 'test',
+    x1: startpoint.x,
+    y1: startpoint.y,
+    x2: event.offsetX,
+    y2: event.offsetY
+  };
+
   const endpoint = { x: event.offsetX, y: event.offsetY };
   draw({ x1: startpoint.x, y1: startpoint.y, x2: endpoint.x, y2: endpoint.y });
+
+  if( socket?.readyState === WebSocket.OPEN ) {
+    socket.send( JSON.stringify(line) );
+  }
+
   startpoint = null; 
 }
 
@@ -28,8 +41,8 @@ function draw(line) {
 }
 
 function sendTest() {
-  if (socket?.readyState === WebSocket.OPEN) {
-    socket.send(JSON.stringify({ type: 'test', text: 'siema z frontu' }));
+  if ( socket?.readyState === WebSocket.OPEN ) {
+    socket.send( JSON.stringify({ type: 'test', text: 'siema z frontu' }) );
   }
 }
 
@@ -45,15 +58,28 @@ onMounted(() => {
   socket = new WebSocket(`${protocol}//${window.location.host}/ws`);
 
   socket.onopen = () => {
-    console.log('WS połączony');
+    console.log( 'WS połączony' );
   };
 
-  socket.onmessage = (event) => {
-    console.log('Odebrano z serwera:', JSON.parse(event.data));
+  socket.onmessage = ( event ) => {
+    const action = JSON.parse( event.data );
+
+    console.log( 'Odebrano z serwera:', action );
+
+    if ( action.type === 'board:snapshot') {
+      elements = action.data.elements;
+      elements.forEach(( element ) => {
+        draw( element );
+      });
+    }
+
+    if ( action.type === 'test' ) {
+      draw( action.data.element );
+    }
   };
 
-  socket.onerror = (err) => {
-    console.error('Błąd WS:', err);
+  socket.onerror = ( err ) => {
+    console.error( 'Błąd WS:', err);
   };
 });
 

@@ -35,7 +35,7 @@ export function attachBoardSocket(server){
                 /* gdy dostaniemy wiadomość, próbujemy ją zapisać do stringa,
                 w przeciwnym razie zwracamy wiadomość o błędzie*/     
             }
-            const element=action
+            const element = action;
             elements.push(element);
             /* w przyszłości, będziemy,walidować jego poprawność i przesyłać dalej do bazy,
             na razie rozsyłamy kumunikat do innych użytkowników że dsotaliśmy wiadomość,
