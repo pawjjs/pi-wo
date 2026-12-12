@@ -15,16 +15,17 @@ function handleMouseUp(event){
   if (!ctx) return;
   if(!startpoint) return; 
 
+  const endpoint = { x: event.offsetX, y: event.offsetY };
   let line = {
     //type: 'test',
     x1: startpoint.x,
     y1: startpoint.y,
-    x2: event.offsetX,
-    y2: event.offsetY
+    x2: endpoint.x,
+    y2: endpoint.y
   };
 
-  const endpoint = { x: event.offsetX, y: event.offsetY };
-  draw({ x1: startpoint.x, y1: startpoint.y, x2: endpoint.x, y2: endpoint.y });
+  
+  draw(line);
 
   if( socket?.readyState === WebSocket.OPEN ) {
     socket.send( JSON.stringify(line) );
