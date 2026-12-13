@@ -34,7 +34,7 @@ Table users {
 } 
 
 Table boards {
-    id varchar [primary key, note: 'UUID']
+    id uuid [primary key, note: 'UUID']
     title varchar [not null]
     owner_id integer [not null]
     created_at timestamp [not null]
@@ -42,7 +42,7 @@ Table boards {
 }
 
 Table board_members {
-    board_id varchar [not null]
+    board_id uuid [not null]
     user_id integer [not null]
     role board_role [not null, default: 'viewer']
     joined_at timestamp [not null]
@@ -53,8 +53,8 @@ Table board_members {
 }
 
 Table elements {
-    id varchar [primary key, note: 'UUID']
-    board_id varchar [not null]
+    id uuid [primary key, note: 'UUID']
+    board_id uuid [not null]
     author_id integer [not null]
     type element_type [not null]
     data text [not null, note: 'JSON ze wspołrzednymi kolorem i grubością']
@@ -64,7 +64,7 @@ Table elements {
 
 Table messages {
     id integer [primary key, increment]
-    board_id varchar [not null]
+    board_id uuid [not null]
     author_id integer [not null]
     content text [not null]
     created_at timestamp [not null]
@@ -80,15 +80,15 @@ Table refresh_tokens {
 
 // Relacje
 
-Ref: boards.owner_id > users.id
+Ref: boards.owner_id > users.id [delete: cascade]
 
-Ref: board_members.board_id > boards.id
-Ref: board_members.user_id > users.id
+Ref: board_members.board_id > boards.id [delete: cascade]
+Ref: board_members.user_id > users.id [delete: cascade]
 
-Ref: elements.author_id > users.id
-Ref: elements.board_id > boards.id
+Ref: elements.author_id > users.id [delete: cascade]
+Ref: elements.board_id > boards.id [delete: cascade]
 
-Ref: messages.author_id > users.id
-Ref: messages.board_id > boards.id
+Ref: messages.author_id > users.id [delete: cascade]
+Ref: messages.board_id > boards.id [delete: cascade]
 
-Ref: refresh_tokens.user_id > users.id
+Ref: refresh_tokens.user_id > users.id [delete: cascade]
