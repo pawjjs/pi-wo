@@ -1,11 +1,11 @@
 <script setup>
-import { onMounted, onUnmounted } from 'vue';
+import { ref, watch, useTemplateRef, onMounted, onUnmounted } from 'vue';
 
 let socket = null;
 let startpoint = null;
 let ctx = null;
-let canvas = null;
-let elements = [];
+const canvas = useTemplateRef('canvas');
+const elements = ref([]);
 
 function handleMouseDown(event) {
   startpoint = { x: event.offsetX, y: event.offsetY };
@@ -38,15 +38,19 @@ function draw(line) {
   ctx.stroke();
 }
 
-function sendTest() {
-  if ( socket?.readyState === WebSocket.OPEN ) {
-    socket.send( JSON.stringify({ type: 'test', text: 'siema z frontu' }) );
-  }
+function redrawCanvas(){
+  if (!ctx) return;
+  if (!canvas.value) return;
+  ctx.clearRect(0,0,canvas.value.width, canvas.value.height);
+  elements.value.forEach(( element ) => {
+    draw( element);
+  });
 }
 
+watch(elements, redrawCanvas);
+
 onMounted(() => {
-  canvas = document.getElementById('canvas');
-  ctx = canvas.getContext('2d');
+  ctx = canvas.value.getContext('2d');
   
   ctx.lineWidth = 5;
   ctx.strokeStyle = 'black';
@@ -60,19 +64,20 @@ onMounted(() => {
   };
 
   socket.onmessage = ( event ) => {
-    const action = JSON.parse( event.data );
+    try{
+      const action = JSON.parse( event.data );
+      console.log( 'Odebrano z serwera:', action );
 
-    console.log( 'Odebrano z serwera:', action );
+      if ( action.type === 'board:snapshot') {
+      elements.value = action.data.elements;
+      }
 
-    if ( action.type === 'board:snapshot') {
-      elements = action.data.elements;
-      elements.forEach(( element ) => {
-        draw( element );
-      });
-    }
+      if ( action.type === 'element:added' ) {
+        elements.value=[...elements.value, action.data.element]
+      } 
 
-    if ( action.type === 'test' ) {
-      draw( action.data.element );
+    } catch (err){
+      console.error('Błąd WS onmessage:', err);
     }
   };
 
@@ -87,8 +92,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <canvas id="canvas" width="800" height="600" @mousedown="handleMouseDown" @mouseup="handleMouseUp" style="border: 1px solid #ccc;"></canvas>
-  <button @click="sendTest">Wyślij test WS</button>
+  <canvas ref="canvas" width="800" height="600" @mousedown="handleMouseDown" @mouseup="handleMouseUp" style="border: 1px solid #ccc;"></canvas>
   <h1>You did it!</h1>
   <p>
     Visit <a href="https://vuejs.org/" target="_blank" rel="noopener">vuejs.org</a> to read the
