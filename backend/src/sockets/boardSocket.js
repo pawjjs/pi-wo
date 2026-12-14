@@ -41,7 +41,7 @@ export function attachBoardSocket(server){
             na razie rozsyłamy kumunikat do innych użytkowników że dsotaliśmy wiadomość,
             na takiej samej zasdzie jakiej użyjemy by przesyłać elemnty, więc to się chyba nie zmienni*/
             const broadcastContent= {
-                type: 'test',
+                type: 'element:added',
                 data: {element} 
             };
             wss.clients.forEach((client) => {
