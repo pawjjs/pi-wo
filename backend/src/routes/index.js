@@ -1,8 +1,13 @@
-import {Router} from "express";
+import { Router } from "express";
 import ApiRoute from "./openApiRoutes.js";
 
-const router = Router();
+// tworzymy fabrykę po to by móc przekazywać obiekty Routerów (np. authRouter)
+export function createApiRouter({ authRouter }) {
+    const router = Router();
 
-router.use("/swagger", ApiRoute);
+    router.use("/swagger", ApiRoute);
+    // przekazujemy obiekt authRouter jako drugi argument metody use w którym zdefiniowane są trasy POST (router.post), prowadzące żądanie do odpowiedniego endpointu (po drodze żądanie musi przejść przez podane wcześniej middleware)
+    router.use("/auth", authRouter);
 
-export default router;
+    return router;
+}
