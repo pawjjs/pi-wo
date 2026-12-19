@@ -60,6 +60,10 @@ Table elements {
     data text [not null, note: 'JSON ze wspołrzednymi kolorem i grubością']
     version integer [not null, default: 1, note: 'wersja kształtu, spóźniony pakiet ze starszą zmianą (inna wersja) bedzie ignorowany']
     created_at timestamp [not null]
+
+    indexes {
+        board_id [name: 'idx_elements_board_id']
+    }
 }
 
 Table messages {
@@ -68,6 +72,10 @@ Table messages {
     author_id integer [not null]
     content text [not null]
     created_at timestamp [not null]
+
+    indexes {
+        board_id [name: 'idx_messages_board_id']
+    }
 }
 
 Table refresh_tokens {
@@ -76,6 +84,10 @@ Table refresh_tokens {
     token_hash varchar [not null, unique]
     expires_at timestamp [not null]
     created_at timestamp [not null]
+
+    indexes {
+        user_id [name: 'idx_refresh_tokens_user_id']
+    }
 }
 
 // Relacje
