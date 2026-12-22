@@ -3,6 +3,7 @@ import apiRouter from "./routes/index.js";
 import YAML from "yaml";
 import swaggerUI from "swagger-ui-express";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 const app = express();
 
@@ -21,12 +22,14 @@ app.use((req, res, next) => {
 });
 
 app.use("/api/v1", apiRouter);
-
 app.use("/swagger", swaggerUI.serve, swaggerUI.setup(swaggerSpec));
+app.use("/images", express.static(fileURLToPath(new URL("../images", import.meta.url))));
 
 app.use((req, res) => {
     res.status(404).json({ error: "Not Found" });
 });
+
+app.use(express.static(fileURLToPath(new URL("../../frontend", import.meta.url))));
 
 // error handler
 app.use((err, req, res, next) => {

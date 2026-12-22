@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS users (
     password_hash TEXT NOT NULL,
     role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin')),
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    avatar_url TEXT
+    avatar_url TEXT DEFAULT '../images/default.jpg'
 ) STRICT;
 
 -- Tabela - Tablice do rysowania
@@ -70,3 +70,54 @@ CREATE TABLE IF NOT EXISTS refresh_tokens (
 CREATE INDEX IF NOT EXISTS idx_elements_board_id ON elements(board_id);
 CREATE INDEX IF NOT EXISTS idx_messages_board_id ON messages(board_id);
 CREATE INDEX IF NOT EXISTS idx_refresh_tokens_user_id ON refresh_tokens(user_id);
+
+INSERT OR IGNORE INTO users (username, email, password_hash, role) VALUES
+    ('user1', 'user1@student.pb.edu.pl', 'hash1', 'user'),
+    ('user2', 'user2@student.pb.edu.pl', 'hash2', 'user'),
+    ('admin', 'admin@protonmail.com', 'hash3', 'admin');
+
+INSERT OR IGNORE INTO boards (id, title, owner_id) VALUES
+    ('board_1', 'Tablica 1', 3),
+    ('board_2', 'Tablica 2', 3);
+
+-- SELECT patrzy czy już jest w bazie, WHERE NOT EXISTS po to aby nie dodawało sie w nieskończoność
+
+INSERT INTO messages (board_id, author_id, content)
+SELECT 'board_1', 1, 'Pierwszy message'
+WHERE NOT EXISTS (
+    SELECT 1 FROM messages
+    WHERE board_id = 'board_1' AND author_id = 1 
+    AND content = 'Pierwszy message'
+);
+
+INSERT INTO messages (board_id, author_id, content)
+SELECT 'board_1', 2, 'Drugi message'
+WHERE NOT EXISTS (
+    SELECT 1 FROM messages
+    WHERE board_id = 'board_1' AND author_id = 2 
+    AND content = 'Drugi message'
+);
+
+INSERT INTO messages (board_id, author_id, content)
+SELECT 'board_1', 3, 'Message od admina'
+WHERE NOT EXISTS (
+    SELECT 1 FROM messages
+    WHERE board_id = 'board_1' AND author_id = 3 
+    AND content = 'Message od admina'
+);
+
+INSERT INTO messages (board_id, author_id, content)
+SELECT 'board_1', 1, 'Message od pierwszego usera'
+WHERE NOT EXISTS (
+    SELECT 1 FROM messages
+    WHERE board_id = 'board_1' AND author_id = 1 
+    AND content = 'Message od pierwszego usera'
+);
+
+INSERT INTO messages (board_id, author_id, content)
+SELECT 'board_2', 2, 'Message który nie powinien się pojawić'
+WHERE NOT EXISTS (
+    SELECT 1 FROM messages
+    WHERE board_id = 'board_2' AND author_id = 2
+      AND content = 'Message który nie powinien się pojawić'
+);

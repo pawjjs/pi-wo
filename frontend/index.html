@@ -1,13 +1,53 @@
 <!DOCTYPE html>
-<html lang="">
-  <head>
+<html lang="en">
+<head>
     <meta charset="UTF-8">
-    <link rel="icon" href="/favicon.ico">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Vite App</title>
-  </head>
-  <body>
-    <div id="app"></div>
-    <script type="module" src="/src/main.js"></script>
-  </body>
+    <title>Test Chat App</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <h1>WebSocket Chat Room</h1>
+    <div id="chat-box"></div>
+    <input type="text" id="message-input" placeholder="Type a message..." autofocus>
+    <button id="send-button">Send</button>
+
+    <script>
+
+    const socket = new WebSocket('ws://localhost:4000/chatws');
+
+    const chatBox = document.getElementById('chat-box');
+    const messageInput = document.getElementById('message-input');
+    const sendButton = document.getElementById('send-button');
+
+    // <!--Tworzy pusty p, jeszcze niewidoczny.-->
+    // <!--Ustawia ten tekst na wartość zmiennej message.-->
+    // <!--Wyświetla jako tekst, a nie HTML. Inaczej by było [objectBlob]-->
+    // <!--dodaje do elementu chatBox, aby się pojawiać.-->
+
+    socket.addEventListener('message', async (event) => {
+        const message = await event.data.text();
+
+        const paragraph = document.createElement('p');
+        paragraph.textContent = message;
+        chatBox.appendChild(paragraph);
+    });
+
+    sendButton.addEventListener('click', () => {
+        const message = messageInput.value.trim();
+
+        if (!message) {
+            return;
+        }
+
+        socket.send(message);
+        messageInput.value = '';
+    });
+
+    </script>
+</body>
 </html>
+
+<!-- 
+- To wszystko jest w html na teraz, potem będzie to przeniesione do App.vue
+-->
