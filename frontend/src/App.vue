@@ -6,6 +6,8 @@ let socket = null;
 let startpoint = null;
 const canvas = useTemplateRef('canvas');
 const elements = ref([]);
+const lineWidth = ref(5);
+const color = ref('black');
 const canvasService = createCanvasService(); // zwykły obiekt z referencjami do funkcji 
 
 function handleMouseDown(event) {
@@ -16,20 +18,29 @@ function handleMouseUp(event){
   if(!startpoint) return; 
 
   const endpoint = { x: event.offsetX, y: event.offsetY };
-  let line = {
-    //type: 'test',
-    x1: startpoint.x,
-    y1: startpoint.y,
-    x2: endpoint.x,
-    y2: endpoint.y
-  };
+  const action= {
+    type: 'element:add',
+    data: {
+      element: {
+        type: 'line',
+        data: {
+          x1: startpoint.x,
+          y1: startpoint.y,
+          x2: endpoint.x,
+          y2: endpoint.y,
+          color: color.value,
+          strokeWidth: lineWidth.value,
+        }
+      }
+    }
+  }
 
   if( socket?.readyState === WebSocket.OPEN ) {
-    socket.send( JSON.stringify(line) );
+    socket.send( JSON.stringify(action) );
   }
 
   startpoint = null; 
-}
+};
 /*
 watch obserwuje ref elements, gdy podmieni się referencja tablicy w elements.value (np. elements.value = [...])
 Vue automatycznie wywołuje poniższą funkcję strzałkową (callback) i uruchamia redrawCanvas dla nowej tablicy.
@@ -38,8 +49,8 @@ O tym, co trafia do parametru newElements, decyduje:
   2. pozycja parametru w callbacku (po przecinku) (nowaWartość, staraWartość) =>
   Sama nazwa newElements jest całkowicie dowolna (może to być np. list albo x)
 */
-watch(elements, (newElements) => {
-  canvasService.redrawCanvas(newElements);
+watch(elements, (x) => {
+  canvasService.redrawCanvas(x);
 });
 
 onMounted(() => {
