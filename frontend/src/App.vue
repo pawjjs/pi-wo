@@ -6,6 +6,7 @@ let socket = null;
 let startpoint = null;
 const canvas = useTemplateRef('canvas');
 const elements = ref([]);
+const activeTool = ref('line'); // zmienna przechowująca aktualnie wybrany typ narzędzia (line, rectangle, ellipse)
 const lineWidth = ref(5);
 const color = ref('black');
 const canvasService = createCanvasService(); // zwykły obiekt z referencjami do funkcji 
@@ -22,7 +23,7 @@ function handleMouseUp(event){
     type: 'element:add',
     data: {
       element: {
-        type: 'line',
+        type: activeTool.value,
         data: {
           x1: startpoint.x,
           y1: startpoint.y,
@@ -93,6 +94,17 @@ onUnmounted(() => {
 </script>
 
 <template>
+  <div class="toolbar">
+    <button type="button" @click="activeTool = 'line'">
+      Linia
+    </button>
+    <button type="button" @click="activeTool = 'rectangle'">
+      Prostokąt
+    </button>
+    <button type="button" @click="activeTool = 'ellipse'">
+      Elipsa
+    </button>
+  </div>
   <canvas ref="canvas" width="800" height="600" @mousedown="handleMouseDown" @mouseup="handleMouseUp" style="border: 1px solid #ccc;"></canvas>
   <h1>You did it!</h1>
   <p>
