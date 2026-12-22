@@ -1,18 +1,18 @@
 <script setup>
 import { ref, watch, useTemplateRef, onMounted, onUnmounted } from 'vue';
+import { createCanvasService } from './services/canvasService.js';
 
 let socket = null;
 let startpoint = null;
-let ctx = null;
 const canvas = useTemplateRef('canvas');
 const elements = ref([]);
+const canvasService = createCanvasService(); // zwykły obiekt z referencjami do funkcji 
 
 function handleMouseDown(event) {
   startpoint = { x: event.offsetX, y: event.offsetY };
 }
 
 function handleMouseUp(event){
-  if (!ctx) return;
   if(!startpoint) return; 
 
   const endpoint = { x: event.offsetX, y: event.offsetY };
@@ -30,30 +30,20 @@ function handleMouseUp(event){
 
   startpoint = null; 
 }
-
-function draw(line) {
-  ctx.beginPath();
-  ctx.moveTo(line.x1, line.y1);
-  ctx.lineTo(line.x2, line.y2);
-  ctx.stroke();
-}
-
-function redrawCanvas(){
-  if (!ctx) return;
-  if (!canvas.value) return;
-  ctx.clearRect(0,0,canvas.value.width, canvas.value.height);
-  elements.value.forEach(( element ) => {
-    draw( element);
-  });
-}
-
-watch(elements, redrawCanvas);
+/*
+watch obserwuje ref elements, gdy podmieni się referencja tablicy w elements.value (np. elements.value = [...])
+Vue automatycznie wywołuje poniższą funkcję strzałkową (callback) i uruchamia redrawCanvas dla nowej tablicy.
+O tym, co trafia do parametru newElements, decyduje:
+  1. wskazany jako źródło ref elements,
+  2. pozycja parametru w callbacku (po przecinku) (nowaWartość, staraWartość) =>
+  Sama nazwa newElements jest całkowicie dowolna (może to być np. list albo x)
+*/
+watch(elements, (newElements) => {
+  canvasService.redrawCanvas(newElements);
+});
 
 onMounted(() => {
-  ctx = canvas.value.getContext('2d');
-  
-  ctx.lineWidth = 5;
-  ctx.strokeStyle = 'black';
+  canvasService.init(canvas.value);
   /*adres docelowy na frontend to: ws://localhost:5173/ws, dla https będzie to wss aby go uzyskać łaczymy
   to z window.location.host, który zwraca host razem z portem*/
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
