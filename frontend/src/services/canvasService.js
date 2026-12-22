@@ -21,13 +21,15 @@ export function createCanvasService() {
     if (!ctx) chroni przed błędem, gdyby draw wywołano przed init().
     Docelowo style (lineWidth, strokeStyle) będą brane z pól obiektu line, a nie ustawiane na sztywno.
     */
+    
     function draw(line) {
         if (!ctx) return;
-        ctx.lineWidth = 5;
-        ctx.strokeStyle = 'black';
+        const {x1,y1, x2, y2, color, strokeWidth} = line.data;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = strokeWidth;
         ctx.beginPath();
-        ctx.moveTo(line.x1, line.y1);
-        ctx.lineTo(line.x2, line.y2);
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
         ctx.stroke();
     }
     /*
