@@ -7,9 +7,9 @@ let startpoint = null;
 const canvas = useTemplateRef('canvas');
 const elements = ref([]);
 const activeTool = ref('line'); // zmienna przechowująca aktualnie wybrany typ narzędzia (line, rectangle, ellipse)
-const lineWidth = ref(5);
-const color = ref('black');
-const canvasService = createCanvasService(); // zwykły obiekt z referencjami do funkcji 
+const lineWidth = ref(5); // zmienna przechowującą grubość linni
+const color = ref('#000000'); // zmienna przechowująca aktualny kolor linii
+const canvasService = createCanvasService(); 
 
 function handleMouseDown(event) {
   startpoint = { x: event.offsetX, y: event.offsetY };
@@ -50,8 +50,8 @@ O tym, co trafia do parametru newElements, decyduje:
   2. pozycja parametru w callbacku (po przecinku) (nowaWartość, staraWartość) =>
   Sama nazwa newElements jest całkowicie dowolna (może to być np. list albo x)
 */
-watch(elements, (x) => {
-  canvasService.redrawCanvas(x);
+watch(elements, (newElements) => {
+  canvasService.redrawCanvas(newElements);
 });
 
 onMounted(() => {
@@ -70,6 +70,9 @@ onMounted(() => {
       const action = JSON.parse( event.data );
       console.log( 'Odebrano z serwera:', action );
 
+      if (action.type === 'error') {
+        console.warn('Błąd WS:', action.data?.message);
+      }
       if ( action.type === 'board:snapshot') {
       elements.value = action.data.elements;
       }
@@ -104,13 +107,10 @@ onUnmounted(() => {
     <button type="button" @click="activeTool = 'ellipse'">
       Elipsa
     </button>
+    <input type="color" v-model="color">
+    <input type="range" min="1" max="30" v-model.number="lineWidth">
   </div>
   <canvas ref="canvas" width="800" height="600" @mousedown="handleMouseDown" @mouseup="handleMouseUp" style="border: 1px solid #ccc;"></canvas>
-  <h1>You did it!</h1>
-  <p>
-    Visit <a href="https://vuejs.org/" target="_blank" rel="noopener">vuejs.org</a> to read the
-    documentation
-  </p>
 </template>
 
 <style scoped></style>
