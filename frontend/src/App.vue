@@ -1,24 +1,54 @@
 <script setup>
 import { ref, watch, useTemplateRef, onMounted, onUnmounted } from 'vue';
 import { createCanvasService } from './services/canvasService.js';
+/*
+Opis działania canvasa:
+1. Użytkownik naciska myszkę na tablicy (zdarzenie mousedown) -> zapisujemy punkt startowy (x1, y1)
+2. Użytkownik puszcza myszkę (zdarzenie mouseup) -> bierzemy punkt końcowy (x2, y2), kolor, grubość i wybrane narzędzie
+3. Frontend NIE rysuje obiektu od razu, pakuje dane w obiekt (element:add) i wysyła przez WebSocket na serwer 
+4. Backend (boardSocket.js) odbiera wiadomość, sprawdza czy jest poprawna, dopisuje kształt do listy elements
+5. Backend rozsyła ten kształt (element:added) do WSZYSTKICH podłączonych osób (w tym do autora)
+6. Frontend odbiera element:added -> dopisuje go do listy elements (tworząc nową tablicę)
+7. Vue (watch) widzi, że lista elements się zmieniła -> wywołuje canvasService.redrawCanvas()
+8. canvasService czyści płótno i rysuje wszystkie elementy z listy od nowa
+*/
+/* 
+Kolejność incjalizacji i mechanizmy canvasu:
+1. Inicjalizujemy zawartość w <script setup>: tworzymy zmienne lokalne komponentu oraz pusty serwis,
+   rejestrujemy funkcje obsługi myszki, watcha oraz hooki onMounted/onUnmounted (ich wnętrza jeszcze się nie wykonują).
+2.  Vue buduje stronę, przechodząc po elementach <template>: powstaje <canvas> i zostaje przypisany do canvas.value.
+3. Vue uruchamia onMounted(): mamy już <canvas>, więc wywołujemy inicjalizację kontekstu canvasService.init(canvas.value)
+   i dopiero wtedy tworzymy połączenie z WebSocketem, tak by od razu móc odebrać i obsłużyć komunikat board:snapshot (co podmienia tablicę w elements.value i wywołuje watch).
+4. Watch dla nowej tablicy (newElements) wywołuje funkcję redrawCanvas z serwisu, która czyści canvas i rysuje elementy z nowej tablicy.
+5. Gdy komponent jest usuwany ze strony, Vue wywołuje onUnmounted() i zamyka połączenie WebSocket.
+*/
 
-let socket = null;
-let startpoint = null;
-const canvas = useTemplateRef('canvas');
-const elements = ref([]);
+let socket = null; // zmienna przechowująca połączenie z WebSocketem, które powstaję dopiero w onMounted stąd null.
+let startpoint = null; // zmienna tymczasowa, przechowująca punkt startowy 
+const canvas = useTemplateRef('canvas'); // referencja do elementu canvas w template
+const elements = ref([]); // zmienna przechowująca listę wszystkich elemntów canvasu
 const activeTool = ref('line'); // zmienna przechowująca aktualnie wybrany typ narzędzia (line, rectangle, ellipse)
 const lineWidth = ref(5); // zmienna przechowującą grubość linni
 const color = ref('#000000'); // zmienna przechowująca aktualny kolor linii
+/* canvasService to instancja serwisu rysowania zwrócona przez funkcję fabrykującą (factory function).
+Tworzy zwykły, niereaktywny obiekt z publicznymi funkcjami { init, draw, redrawCanvas },
+prywatny stan (canvas, ctx) żyje w zakresie funkcji, startuje jako null, a prawdziwe wartości dostaje w init(). */
 const canvasService = createCanvasService(); 
 
+/*
+Funkcja wywołuję się przy wciśnięciu myszki na <canvas>.
+offsetX / offsetY zwracają pozycję kursora względem lewego górnego rogu samego <canvas> (a nie całego okna).
+*/
 function handleMouseDown(event) {
   startpoint = { x: event.offsetX, y: event.offsetY };
 }
 
+// Wywoływane przy puszczeniu myszki na <canvas>, składa dane kształtu i wysyła je na serwer.
 function handleMouseUp(event){
   if(!startpoint) return; 
-
   const endpoint = { x: event.offsetX, y: event.offsetY };
+
+  // Pakujemy kształt w format wiadomości oczekiwany przez backend (boardSocket.js).
   const action= {
     type: 'element:add',
     data: {
@@ -35,7 +65,7 @@ function handleMouseUp(event){
       }
     }
   }
-
+  // Wysyłamy obiekt akcji tylko, gdy socket istnieje i połączenie jest otwarte (WebSocket.OPEN).
   if( socket?.readyState === WebSocket.OPEN ) {
     socket.send( JSON.stringify(action) );
   }
@@ -55,9 +85,11 @@ watch(elements, (newElements) => {
 });
 
 onMounted(() => {
+   // 1. Inicjalizacja serwisu rysowania (pobranie kontekstu 2D z gotowego <canvas>).
   canvasService.init(canvas.value);
-  /*adres docelowy na frontend to: ws://localhost:5173/ws, dla https będzie to wss aby go uzyskać łaczymy
-  to z window.location.host, który zwraca host razem z portem*/
+  // 2. Otwarcie połączenia WebSocket: ws:// dla http i wss:// dla https.
+  /* window.location.host zwraca adres z portem (np. localhost:5173), a proxy w vite.config.js
+  przekierowuje ścieżkę /ws na backend (localhost:3000/ws).*/
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
   socket = new WebSocket(`${protocol}//${window.location.host}/ws`);
 
@@ -65,39 +97,48 @@ onMounted(() => {
     console.log( 'WS połączony' );
   };
 
+  // 3. Odbieranie wiadomości z serwera (tekst JSON na obiekt JS w try/catch, żeby zły JSON nie wywalił strony).
   socket.onmessage = ( event ) => {
     try{
       const action = JSON.parse( event.data );
       console.log( 'Odebrano z serwera:', action );
 
+      // Błąd logiczny odesłany świadomie przez backend (boardSocket.js), np. 'Invalid JSON' lub 'Invalid action'
       if (action.type === 'error') {
         console.warn('Błąd WS:', action.data?.message);
       }
+
+      // Pełny stan tablicy wysyłany przez serwer od razu po połączeniu, podmiana tablicy uruchamia watch.
       if ( action.type === 'board:snapshot') {
       elements.value = action.data.elements;
       }
 
+      // Nowy kształt od serwera, tworzymy nową tablicę przez spread [...], bo watch reaguje na zmianę referencji.
       if ( action.type === 'element:added' ) {
         elements.value=[...elements.value, action.data.element]
       } 
 
+    // Łapie błędy po stronie frontendu przy przetwarzaniu wiadomości (np. gdy JSON.parse dostanie niepoprawny JSON)
     } catch (err){
       console.error('Błąd WS onmessage:', err);
     }
   };
-
+  // Błąd samego połączenia WebSocket (np. wyłączony backend, problem z siecią lub proxy)
   socket.onerror = ( err ) => {
     console.error( 'Błąd WS:', err);
   };
 });
-
+// Zamykamy połączenie WebSocket, gdy komponent jest usuwany ze strony, żeby nie wisiało w tle.
 onUnmounted(() => {
   socket?.close();
 });
 </script>
-
 <template>
   <div class="toolbar">
+    <!-- 
+    1. Tollbar zawiera przyciski wyboru narzędzia, obsługa zdarzenia @click zmienia wartość ref activeTool
+    2. Kontrolki dwukierunkowe stanu (color, lineWidth) związane przez v-model.  Modyfikator .number przy suwaku zamienia wartość z inputa (string) na liczbę (number).   
+    -->
     <button type="button" @click="activeTool = 'line'">
       Linia
     </button>
@@ -110,6 +151,11 @@ onUnmounted(() => {
     <input type="color" v-model="color">
     <input type="range" min="1" max="30" v-model.number="lineWidth">
   </div>
+
+  <!-- 
+  3. ref="canvas" łączy ten element DOM z useTemplateRef('canvas') w <script setup> (dostępny od onMounted).
+  width/height ustawiają rozdzielczość roboczą płótna w pikselach, a @mousedown/@mouseup obsługują rysowanie.
+  -->
   <canvas ref="canvas" width="800" height="600" @mousedown="handleMouseDown" @mouseup="handleMouseUp" style="border: 1px solid #ccc;"></canvas>
 </template>
 
