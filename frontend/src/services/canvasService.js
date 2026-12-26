@@ -9,6 +9,7 @@ export function createCanvasService() {
 
     /*
     wywoływane dopiero w onMounted, kiedy <canvas> istnieje już w dokumencie.
+    Context 2D to interfejs przeglądarki w ramach którego wywołujemy metody rysowania takie jak stroke, strokeRect, clearRect itd.)
     */
     function init(canvasValue) {
         if (!canvasValue) return;
@@ -19,7 +20,7 @@ export function createCanvasService() {
     // rysuje linię od (x1, y1) do (x2, y2)
     function drawLine(data) {
         const { x1, y1, x2, y2 } = data;
-        ctx.beginPath();
+        ctx.beginPath(); // zaczyna nową, osobną ścieżkę (własny kolor i grubość)
         ctx.moveTo(x1, y1); // puntk startowy linii
         ctx.lineTo(x2, y2); // punkt końcowy linii
         ctx.stroke();
@@ -34,7 +35,7 @@ export function createCanvasService() {
         const height = Math.abs(y2 - y1); // wysokość prostokąta
         ctx.strokeRect(x, y, width, height); // (lewy górny róg x, lewy górny róg y, szerokość, wysokość)
     }
-
+    // rysuje elipsę o środku w punkcie (centerX, centerY) i promieniach poziom i pionowym (radiusX i radiusY)
     function drawEllipse(data) {
         const { x1, y1, x2, y2 } = data;
         const centerX = (x1 + x2) / 2; // wyciągamy x środka elipsy
@@ -82,5 +83,5 @@ export function createCanvasService() {
         draw(element);
         });
     }
-    return { init, draw, redrawCanvas };
+    return { init, draw, redrawCanvas }; // udostępniamy na zewnątrz tylko publiczne metody, funkcje pomocnicze drawLine/drawRectangle/drawEllipse zostają prywatne
 }
