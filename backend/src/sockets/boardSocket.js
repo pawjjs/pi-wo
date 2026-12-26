@@ -32,8 +32,17 @@ export function attachBoardSocket(server){
                     data: { message: 'Invalid JSON' }
                 }));
                 return;
-                /* gdy dostaniemy wiadomość, próbujemy ją zapisać do stringa,
-                w przeciwnym razie zwracamy wiadomość o błędzie*/     
+            }
+            /* sprawdzamy czy typ akcji to element:add jest w ogóle podany w wiadomości oraz czy istnieje action.data.element,
+            w przeciwnym razie zwracamy odpowiedni komunikat o błędzie*/
+            if (action?.type !== 'element:add' || !action.data?.element) {
+                ws.send(JSON.stringify(
+                    {
+                        type: 'error',
+                        data: { message: 'Invalid action' }
+                    }
+                ));
+                return;
             }
             const element = action.data.element;
             elements.push(element);
