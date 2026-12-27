@@ -1,5 +1,5 @@
 import bcrypt from "bcrypt"
-
+import { createHttpError } from "../utils/httpError.js";
 // bcrypt.genSalt generuje losowy napis zawierajacy 3 informacje (drugi argument w metodzie bcrypt.hash) takie jak: 
 // "$2b$" - wersja algorytmu bcrypt który ma zostać użyty do hashowania (nagłówek)
 // "12$" - ile rund mieszania ma sie wykonać w hashu 2^12 = 4096 razy (nagłówek)
@@ -13,16 +13,6 @@ const bcryptSalt = 12;
 
 // dummyHash jest po to by podczas próby zalogowania na istniejący oraz nieistniejący email czas odpowiedzi serwera pozostał taki sam, bo nawet jeżeli konto o takim mailu nie istnieje, service bierze do porównania dummyHash (marnuje czas na porównanie). Służy to jako dodatkowy sposób zabezpieczenie kont użytkowników przed atakami sprawdzającymi które emaile są w bazie danych.
 const dummyHash = await bcrypt.hash("dummy-password-for-timing", bcryptSalt);
-
-// Funkcja pomocnicza zwracająca obiekt error wraz z kodem błedu (statusem) i wiadomością, głownie po to by nie pisać tego samego identycznego kodu w wielu miejscach.
-function createHttpError(status, message) {
-
-    const error = new Error(message);
-    error.status = status;
-
-    return error;
-
-}
 
 // Funkcja pomocnicza zwracająca obiekt użytkownika bez hasła do kontrolera po prawidłowym wykonaniu metod register i login , głownie po to by nie pisać tego samego identycznego kodu w wielu miejscach, nie wysyłac na zewnątrz zhashowanego hasła użytkownika oraz zamienia nazwy kolumn na camelCase.
 function toPublicUser(user) {
