@@ -1,18 +1,20 @@
 import http from "node:http";
 import { createApp } from "./app.js";
-import { attachBoardSocket } from "./sockets/boardSocket.js";
+import { attachSockets } from "./sockets/index.js";
 import { openDatabase } from "./db.js";
+import { createServices } from "./composition.js";
 
 const PORT = process.env.PORT ?? 3000;
 
 // instancja bazy danych 
 const db = openDatabase();
-console.log("Połączono z bazą SQLite");
 
-const app = createApp({ db });
+const services = createServices({ db });
+
+const app = createApp(services);
 const server = http.createServer(app);
 
-attachBoardSocket(server);
+attachSockets(server, services);
 
 server.listen(PORT, () => {
     console.log(`Server running at http://localhost:${PORT}`);
