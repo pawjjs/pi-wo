@@ -4,16 +4,13 @@ import YAML from "yaml";
 import swaggerUI from "swagger-ui-express";
 import { readFileSync } from "node:fs";
 
-// Import funkcji fabrykujących (fabryk) związanych z autentykacją
-import { createUsersRepository } from "./repositories/usersRepository.js";
-import { createAuthService } from "./services/authService.js";
+// boards
+import { createBoardsController } from "./controllers/boardsController.js";
+import { createBoardsRouter } from "./routes/boardsRoutes.js";
+
+// auth
 import { createAuthController } from "./controllers/authController.js";
 import { createAuthRouter } from "./routes/authRoutes.js";
-
-import { createBoardsRepository } from "./repositories/boardsRepository.js";
-import { createBoardsService } from "./services/boardsService.js";
-import { createBoardsController } from "./controllers/boardsController.js";
-import { createBoardsRouter } from "./routes/boardsRoutes.js"
 
 // swagger
 const swaggerSpec = YAML.parse(
@@ -26,7 +23,9 @@ const swaggerSpec = YAML.parse(
 // tutaj nie ma kontenera DI
 // więc tworzymy funkcję createApp, która trzyma wszystkie zależności i zwraca gotową aplikację
 // czyli w app tworzymy wszystkie warstwy, które są potrzebne
-export function createApp({ db }) {
+// aby połączyć to z websocketem przeżucamy serwisy i repozytoria do composition
+// tak aby http i sockety mogły z nich korzystać jednoczesnie
+export function createApp({ boardsService, authService }) {
     const app = express();
     app.use(express.json());
 
@@ -36,24 +35,18 @@ export function createApp({ db }) {
         next();
     });
 
+    // Rejestracja i tworzenie zależności dla warstw
+    // tutaj kolejne warstwy otrzymują kolejne zalezności mozna to prównać
+    // do konstruktora w klasie, który przyjmuje zależności i tworzy obiekt w .net
+    const boardsController = createBoardsController(boardsService);
+    const boardsRouter = createBoardsRouter(boardsController);
+
     // Złożenie warstw auth (w niektórych miejscach podajemy parametry funkcji jako obiekt, po to by nie przejmować sie kolejnością przekazywania. Przydatne przy funkcjach mających wiele zdefiniowanych parametrów)
-    const usersRepository = createUsersRepository(db);
-    const authService = createAuthService({ usersRepository });
     const authController = createAuthController(authService);
     const authRouter = createAuthRouter(authController);
 
     // Przekazujemy Routery do funkcji zdefiniowanej w routes/index.js po to by w jednym spójnym miejscu odsyłać żądania HTTP do odpowiednich endpointów
-    const apiRouter = createApiRouter({ authRouter });
-
-    // Rejestracja i tworzenie zależności dla warstw
-    // tutaj kolejne warstwy otrzymują kolejne zalezności mozna to prównać
-    // do konstruktora w klasie, który przyjmuje zależności i tworzy obiekt w .net
-    const boardsRepository = createBoardsRepository(db);
-    const boardsService = createBoardsService(boardsRepository);
-    const boardsController = createBoardsController(boardsService);
-    const boardsRouter = createBoardsRouter(boardsController);
-    app.use("/api/v1/boards", boardsRouter);
-
+    const apiRouter = createApiRouter({ boardsRouter, authRouter });
     app.use("/api/v1", apiRouter);
 
     app.use("/swagger", swaggerUI.serve, swaggerUI.setup(swaggerSpec));
