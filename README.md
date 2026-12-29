@@ -15,14 +15,10 @@ Wspólna tablica do rysowania w czasie rzeczywistym.
 **Frontend:**
 
 `npm run dev`
-lub
-`npm.cmd run dev`
 
 **Backend:**
 
 `npm start`
-lub
-`npm.cmd start`
 
 ## Funkcjonalności
 
@@ -104,6 +100,6 @@ pi-wo/
 ```
 ## Swagger
 
-1. Aby wejść na stronę swaggera, uruchom backend za pomocą komendy `npm start` lub `npm.cmd start`
+1. Aby wejść na stronę swaggera, uruchom backend za pomocą komendy `npm start`
 
 1. Wklej do wyszukiwarki ```http://localhost:3000/swagger/```
