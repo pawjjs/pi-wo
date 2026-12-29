@@ -4,13 +4,14 @@ import { createCanvasService } from './services/canvasService.js';
 /*
 Opis działania canvasa:
 1. Użytkownik naciska myszkę na tablicy (zdarzenie mousedown) -> zapisujemy punkt startowy (x1, y1)
-2. Użytkownik puszcza myszkę (zdarzenie mouseup) -> bierzemy punkt końcowy (x2, y2), kolor, grubość i wybrane narzędzie
-3. Frontend NIE rysuje obiektu od razu, pakuje dane w obiekt (element:add) i wysyła przez WebSocket na serwer 
-4. Backend (boardSocket.js) odbiera wiadomość, sprawdza czy jest poprawna, dopisuje kształt do listy elements
-5. Backend rozsyła ten kształt (element:added) do WSZYSTKICH podłączonych osób (w tym do autora)
-6. Frontend odbiera element:added -> dopisuje go do listy elements (tworząc nową tablicę)
-7. Vue (watch) widzi, że lista elements się zmieniła -> wywołuje canvasService.redrawCanvas()
-8. canvasService czyści płótno i rysuje wszystkie elementy z listy od nowa
+2. Przeciąganie myszką (mousemove) -> aktualizujemy lokalny podgląd previewElement (bez wysyłania na serwer)
+3. Użytkownik puszcza myszkę (zdarzenie mouseup) -> bierzemy punkt końcowy (x2, y2), kolor, grubość i wybrane narzędzie
+4. Frontend nie dopisuje obiektu od razu do elements, pakuje dane w obiekt (element:add), czyści podgląd i wysyła przez WebSocket na serwer
+5. Backend (boardSocket.js) odbiera wiadomość, sprawdza czy jest poprawna, dopisuje kształt do listy elements
+6. Backend rozsyła ten kształt (element:added) do WSZYSTKICH podłączonych osób (w tym do autora)
+7. Frontend odbiera element:added -> dopisuje go do listy elements (tworząc nową tablicę)
+8. Vue (watch) widzi zmianę elements lub previewElement -> wywołuje canvasService.redrawCanvas()
+9. canvasService czyści płótno, rysuje wszystkie elementy z listy od nowa i ewentualny podgląd na wierzchu
 */
 /* 
 Kolejność incjalizacji i mechanizmy canvasu:
@@ -27,6 +28,7 @@ let socket = null; // zmienna przechowująca połączenie z WebSocketem, które 
 let startpoint = null; // zmienna tymczasowa, przechowująca punkt startowy 
 const canvas = useTemplateRef('canvas'); // referencja do elementu canvas w template
 const elements = ref([]); // zmienna przechowująca listę wszystkich elemntów canvasu
+const previewElement = ref(null); // zmienna przechowująca element tymczasowy (podglądowy) rysowany na canvasie w trakcie przeciągania myszką
 const activeTool = ref('line'); // zmienna przechowująca aktualnie wybrany typ narzędzia (line, rectangle, ellipse)
 const lineWidth = ref(5); // zmienna przechowującą grubość linni
 const color = ref('#000000'); // zmienna przechowująca aktualny kolor linii
@@ -65,23 +67,58 @@ function handleMouseUp(event){
       }
     }
   }
+
+  // Jeśli punkt startowy i końcowy są takie same (kliknięcie w miejscu), nie wysyłamy wiadomości na serwer.
+  if (startpoint.x === endpoint.x && startpoint.y === endpoint.y) {
+    startpoint = null;
+    previewElement.value = null;
+    return; // wychodzimy z funkcji, nie wysyłamy akcji do serwera
+  }
+
   // Wysyłamy obiekt akcji tylko, gdy socket istnieje i połączenie jest otwarte (WebSocket.OPEN).
   if( socket?.readyState === WebSocket.OPEN ) {
     socket.send( JSON.stringify(action) );
   }
 
-  startpoint = null; 
+  startpoint = null;
+  previewElement.value = null; 
 };
+
+// Wywoływane przy poruszaniu myszką po <canvas>, aktualizuje element podglądowy (previewElement) w trakcie przeciągania myszką.
+function handleMouseMove(event) {
+  if (!startpoint) return;
+
+  // Pakujemy kształt aktualnie rysowanego elementu w format dla canvasService.draw
+  previewElement.value = {
+    type: activeTool.value,
+    data: {
+      x1: startpoint.x,
+      y1: startpoint.y,
+      x2: event.offsetX,
+      y2: event.offsetY,
+      color: color.value,
+      strokeWidth: lineWidth.value,
+    },
+  };
+}
+
+// Wywoływane przy opuszczeniu kursora z <canvas>, czyści punkt startowy i element podglądowy.
+function handleMouseLeave() {
+  startpoint = null;
+  previewElement.value = null;
+}
+
 /*
-watch obserwuje ref elements, gdy podmieni się referencja tablicy w elements.value (np. elements.value = [...])
-Vue automatycznie wywołuje poniższą funkcję strzałkową (callback) i uruchamia redrawCanvas dla nowej tablicy.
+watch obserwuje jednocześnie ref elements i previewElement, gdy podmieni się referencja tablicy w elements.value (np. elements.value = [...])
+lub lokalny podgląd podczas ruchu myszy (previewElement.value = {...}), Vue automatycznie wywołuje poniższą funkcję strzałkową (callback) i uruchamia 
+redrawCanvas dla nowej tablicy.
 O tym, co trafia do parametru newElements, decyduje:
   1. wskazany jako źródło ref elements,
   2. pozycja parametru w callbacku (po przecinku) (nowaWartość, staraWartość) =>
   Sama nazwa newElements jest całkowicie dowolna (może to być np. list albo x)
 */
-watch(elements, (newElements) => {
-  canvasService.redrawCanvas(newElements);
+watch([elements, previewElement], ([newElements, newPreviewElement]) => {
+  canvasService.redrawCanvas(newElements, newPreviewElement);
 });
 
 onMounted(() => {
@@ -154,9 +191,9 @@ onUnmounted(() => {
 
   <!-- 
   3. ref="canvas" łączy ten element DOM z useTemplateRef('canvas') w <script setup> (dostępny od onMounted).
-  width/height ustawiają rozdzielczość roboczą płótna w pikselach, a @mousedown/@mouseup obsługują rysowanie.
+  width/height ustawiają rozdzielczość roboczą płótna w pikselach, a zdarzenia myszy (@mousedown/@mousemove/@mouseup/@mouseleave) obsługują rysowanie i podgląd.
   -->
-  <canvas ref="canvas" width="800" height="600" @mousedown="handleMouseDown" @mouseup="handleMouseUp" style="border: 1px solid #ccc;"></canvas>
+  <canvas ref="canvas" width="800" height="600" @mousedown="handleMouseDown" @mouseup="handleMouseUp" @mousemove="handleMouseMove" @mouseleave="handleMouseLeave" style="border: 1px solid #ccc;"></canvas>
 </template>
 
 <style scoped></style>
