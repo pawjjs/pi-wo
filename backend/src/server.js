@@ -9,6 +9,8 @@ const PORT = process.env.PORT ?? 3000;
 // instancja bazy danych 
 const db = openDatabase();
 
+// aby móc korzystać z serwisów w połączeniach Http oraz webSocket rodzielamy je 
+// z app.js i tworzymy composition.js
 const services = createServices({ db });
 
 const app = createApp(services);

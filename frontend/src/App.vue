@@ -132,6 +132,10 @@ onMounted(() => {
 
   socket.onopen = () => {
     console.log( 'WS połączony' );
+
+    // tymczasowo: id tablicy z adresu, np. ?board=b2
+    const boardId = new URLSearchParams(window.location.search).get('board') ?? 'b1';
+    socket.send(JSON.stringify({ type: 'board:join', data: { boardId } }));
   };
 
   // 3. Odbieranie wiadomości z serwera (tekst JSON na obiekt JS w try/catch, żeby zły JSON nie wywalił strony).

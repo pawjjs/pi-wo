@@ -1,4 +1,5 @@
-import { WebSocketServer, WebSocket } from "ws";
+import { WebSocketServer } from "ws";
+import { createRooms } from "./rooms.js";
 import { createBoardHandlers } from "./handlers/boardHandlers.js";
 import { createElementHandlers } from "./handlers/elementHandlers.js";
 
@@ -8,37 +9,19 @@ export function attachSockets(server, services) {
     //tymczasowo, do zrobienia repo dla elementów
     const elements = [];
 
-    /* w przyszłości, będziemy,walidować jego poprawność i przesyłać dalej do bazy,
-    na razie rozsyłamy kumunikat do innych użytkowników że dsotaliśmy wiadomość,
-    na takiej samej zasdzie jakiej użyjemy by przesyłać elemnty, więc to się chyba nie zmienni*/
-    function broadcast(message) {
-        wss.clients.forEach((client) => {
-            if (client.readyState === WebSocket.OPEN) {
-                client.send(JSON.stringify(message));
-            }
-        });
-    }
+    const rooms = createRooms();
 
     const handlers = {
-        ...createBoardHandlers(services),
-        ...createElementHandlers({ elements, broadcast }),
+        ...createBoardHandlers({ ...services, elements, rooms }),
+        ...createElementHandlers({ elements, rooms }),
     };
 
     wss.on("connection", (ws) => {
 
-        if (ws.readyState === WebSocket.OPEN) {
-            ws.send(JSON.stringify(
-                {
-                    type: 'board:snapshot',
-                    data: { elements }
-                    /*przy połączeniu nowy użytkownik, będzie musiał wczytać wszystkie obiekty na tablicy,
-                    więc wsyłamy mu pełny snapshot w naszym przypadku na razie listę elemntów.*/
-                }
-            ));    
-        };
+        ws.on("close", () => rooms.leave(ws));
 
         ws.on("message", (message) => {
-                        let action;
+            let action;
             try {
                 action = JSON.parse(message.toString());
             } catch (err) {
