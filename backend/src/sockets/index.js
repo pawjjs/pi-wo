@@ -11,6 +11,10 @@ export function attachSockets(server, services) {
 
     const rooms = createRooms();
 
+    // handler - np: { "board:join": join }
+    // dla kogoś kto by nie ogarniał spread, to po prostu to działa tak
+    // że wprost bierzemy zawartość tego obiektu
+    // czyli jakby przepisuje zawartość tutaj obiektów zwróconych przez funkcje
     const handlers = {
         ...createBoardHandlers({ ...services, elements, rooms }),
         ...createElementHandlers({ elements, rooms }),

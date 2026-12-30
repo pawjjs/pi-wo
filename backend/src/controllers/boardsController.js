@@ -4,5 +4,10 @@ export function createBoardsController(boardsService) {
         res.json(board);
     }
 
-    return { getById };
+    function getAll(req, res) {
+        const userId = 1; // na razie 1, pozniej z tokena bedzie brany w middleware
+        res.json(boardsService.getForUser(userId));
+    }
+
+    return { getById, getAll };
 }

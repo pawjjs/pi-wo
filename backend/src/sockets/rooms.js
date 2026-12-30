@@ -6,7 +6,7 @@ export function createRooms() {
     const rooms = new Map();
 
     function join(boardId, ws) {
-        leave(ws); // wychodzimy z poprzedniego połączenia z tablicą
+        leave(ws); // wychodzimy z poprzedniego "pokoju" z tablicą
 
         if (!rooms.has(boardId)) {
             rooms.set(boardId, new Set());

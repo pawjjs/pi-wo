@@ -1,15 +1,19 @@
+import { createHttpError } from "../utils/httpError.js";
+
 export function createBoardsService(boardsRepository) {
     function get(id) {
         const board = boardsRepository.findById(id);
 
         if (!board) {
-            const err = new Error("Tablica nie istnieje");
-            err.status = 404;
-            throw err;
+            throw createHttpError(404, "Tablica nie istnieje");
         }
 
         return board;
     }
 
-    return { get };
+    function getForUser(userId) {
+        return boardsRepository.findByUserId(userId);
+    }
+
+    return { get, getForUser };
 }
