@@ -22,7 +22,7 @@ export function createElementsRepository(db){
         const rows=db.prepare(`
             SELECT * FROM elements
             WHERE board_id = ?
-            ORDER BY created_at ASC, rowid ASC
+            ORDER BY id ASC, rowid ASC
         `).all(boardId)
 
         return rows.map(toElement);

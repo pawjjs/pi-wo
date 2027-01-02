@@ -1,4 +1,4 @@
-import crypto from "node:crypto"
+import { v7 as uuidv7 } from "uuid";
 import { createHttpError } from "../utils/httpError.js"
 
 const BOARD_W = 800;
@@ -126,7 +126,7 @@ export function createElementsService({ elementsRepository }){
         const validatedData = validator(rawElement.data);
 
         const newElement = {
-            id: crypto.randomUUID(),
+            id: uuidv7(),
             boardId,
             authorId,
             type,
