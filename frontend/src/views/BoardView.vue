@@ -151,13 +151,19 @@ onMounted(() => {
 
       // Pełny stan tablicy wysyłany przez serwer od razu po połączeniu, podmiana tablicy uruchamia watch.
       if ( action.type === 'board:snapshot') {
-      elements.value = action.data.elements;
+        elements.value = action.data.elements;
       }
 
       // Nowy kształt od serwera, tworzymy nową tablicę przez spread [...], bo watch reaguje na zmianę referencji.
       if ( action.type === 'element:added' ) {
         elements.value=[...elements.value, action.data.element]
-      } 
+      }
+
+      /* filtr przechodzi po wszystkich elementach zwraca false dla elemntów o niechcianym id (warunk !==)
+      ,a następnie zwraca nową tablicę już bez niej, co urchamia watch czyli powoduję redraw.*/
+      if (action.type === 'element:deleted') {
+        elements.value = elements.value.filter((el) => el.id !== action.data.elementId);
+      }
 
     // Łapie błędy po stronie frontendu przy przetwarzaniu wiadomości (np. gdy JSON.parse dostanie niepoprawny JSON)
     } catch (err){

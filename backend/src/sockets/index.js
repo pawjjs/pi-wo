@@ -6,9 +6,6 @@ import { createElementHandlers } from "./handlers/elementHandlers.js";
 export function attachSockets(server, services) {
     const wss = new WebSocketServer({ server, path: "/ws" });
 
-    //tymczasowo, do zrobienia repo dla elementów
-    const elements = [];
-
     const rooms = createRooms();
 
     // handler - np: { "board:join": join }
@@ -16,8 +13,8 @@ export function attachSockets(server, services) {
     // że wprost bierzemy zawartość tego obiektu
     // czyli jakby przepisuje zawartość tutaj obiektów zwróconych przez funkcje
     const handlers = {
-        ...createBoardHandlers({ ...services, elements, rooms }),
-        ...createElementHandlers({ elements, rooms }),
+        ...createBoardHandlers({ ...services, rooms }),
+        ...createElementHandlers({ ...services, rooms }),
     };
 
     wss.on("connection", (ws) => {

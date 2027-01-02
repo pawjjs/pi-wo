@@ -1,4 +1,4 @@
-export function createElementHandlers({ elements, rooms }) {
+export function createElementHandlers({ elementsService, rooms }) {
     function add(ws, data) {
         if (!ws.boardId) {
             ws.send(JSON.stringify({ type: "error", data: { message: "Najpierw dołącz do tablicy" } }));
@@ -11,9 +11,20 @@ export function createElementHandlers({ elements, rooms }) {
         }
 
         // zapamiętujemy, na której tablicy powstał element
-        elements.push({ boardId: ws.boardId, element: data.element });
-        rooms.broadcast(ws.boardId, { type: "element:added", data: { element: data.element } });
+        const savedElement = elementsService.create({ boardId: ws.boardId, authorId: 1, rawElement: data.element })
+        rooms.broadcast(ws.boardId, { type: "element:added", data: { element: savedElement } });
     }
 
-    return { "element:add": add };
+    function remove(ws, data){
+        if (!ws.boardId) {
+            ws.send(JSON.stringify({ type: "error", data: { message: "Najpierw dołącz do tablicy" } }));
+            return;
+        }
+
+        const deletedId = elementsService.remove({ boardId: ws.boardId, elementId: data.elementId });
+
+        rooms.broadcast(ws.boardId, { type: "element:deleted", data: { elementId: deletedId } });
+    }
+
+    return { "element:add": add, "element:delete": remove };
 }

@@ -1,4 +1,4 @@
-export function createBoardHandlers({ boardsService, elements, rooms }) {
+export function createBoardHandlers({ boardsService, elementsService, rooms }) {
     function join(ws, data) {
         const board = boardsService.get(data.boardId);
 
@@ -7,9 +7,7 @@ export function createBoardHandlers({ boardsService, elements, rooms }) {
         ws.send(JSON.stringify({ type: "board:joined", data: { board } }));
 
         // wysyłamy tylko elementy z tej tablicy
-        const boardElements = elements
-            .filter((item) => item.boardId === board.id)
-            .map((item) => item.element);
+        const boardElements = elementsService.getByBoardId(board.id);
 
         ws.send(JSON.stringify({ type: "board:snapshot", data: { elements: boardElements } }));
     }
